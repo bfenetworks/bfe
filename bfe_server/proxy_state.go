@@ -132,6 +132,15 @@ type ProxyState struct {
 	ReqAiKeyAffinityPenaltySkip *metrics.Counter
 	ReqAiKeyAffinityRedisErr    *metrics.Counter
 
+	// ai target affinity (ai_route.data TargetAffinity, multi-target rules)
+	ReqAiTargetAffinityBindHit      *metrics.Counter // binding hit (followed an existing binding)
+	ReqAiTargetAffinityBindMiss     *metrics.Counter // binding miss (selected and bound, or raced)
+	ReqAiTargetAffinitySessionMiss  *metrics.Counter // session identifier absent, fell back to weighted random
+	ReqAiTargetAffinityUnbind       *metrics.Counter // binding dropped after the affinity target failed
+	ReqAiTargetAffinityPenalty429   *metrics.Counter // 429 penalty set on a failed target
+	ReqAiTargetAffinityPenaltyOther *metrics.Counter // non-429 penalty set on a failed target
+	ReqAiTargetAffinityRedisErr     *metrics.Counter // redis errors on the target-affinity path (fail-open)
+
 	// per-Key concurrent session limit (AIConf.MaxConcurrencyPerKey)
 	ReqAiKeyConcurrencyLimited  *metrics.Counter // session slot full, key skipped for this request
 	ReqAiKeyConcurrencyRedisErr *metrics.Counter // slot acquire/release redis errors (fail-open count)

@@ -1,0 +1,9 @@
+{
+    "Version": "20261201090000",
+    "TargetAffinity": {
+        "Enabled": true,
+        "BindingTTLSeconds": 90000
+    },
+    "route_rules": {},
+    "ApikeyRouteTableBindings": {}
+}

@@ -1450,6 +1450,9 @@ func (p *ReverseProxy) ServeHTTPForAI(rw bfe_http.ResponseWriter, basicReq *bfe_
 	var primarySnapshot *aiPrimaryErrorSnapshot
 	var primaryCluster *bfe_cluster.BfeCluster
 	var lastAttemptName string
+	var affSess *aiTargetAffinitySession
+	var servedIdx int
+	var primaryStatus int
 
 	isRedirect := false
 	resFlushInterval := time.Duration(0)
@@ -1584,9 +1587,11 @@ func (p *ReverseProxy) ServeHTTPForAI(rw bfe_http.ResponseWriter, basicReq *bfe_
 	// AI Forward Loop
 	serverConf = basicReq.SvrDataConf.(*bfe_route.ServerDataConf)
 
-	// weighted random select target
+	// select primary target: per-request weighted random by default; when
+	// global target affinity engages (see ai_route_target_affinity), a Redis
+	// session binding decides instead.
 	if len(aiResult.Targets) > 0 {
-		selectedTarget = SelectTarget(aiResult.Targets)
+		selectedTarget, affSess = p.selectAiTarget(srv, basicReq, aiResult)
 	}
 
 	// build attempt list: selected target, then remaining targets as mutual
@@ -1614,6 +1619,9 @@ func (p *ReverseProxy) ServeHTTPForAI(rw bfe_http.ResponseWriter, basicReq *bfe_
 	// keep the value in a variable instead of parsing the body on every attempt.
 	bodyModel = aiMeta.ClientModel
 
+	servedIdx = -1    // index of the attempt that served the request; -1 when none did
+	primaryStatus = 0 // status of the primary attempt's failure (0 = transport error, no response)
+
 	for i, attempt := range attempts {
 		lastAttemptName = attempt.ClusterName
 		if i > 0 {
@@ -1634,7 +1642,11 @@ func (p *ReverseProxy) ServeHTTPForAI(rw bfe_http.ResponseWriter, basicReq *bfe_
 				aiMeta.AiAuthInfo.RejectReason = ""
 				aiMeta.AiAuthInfo.RejectQuotaPlans = nil
 			}
+			servedIdx = i
 			break
+		}
+		if i == 0 {
+			primaryStatus = getResponseStatus(res)
 		}
 
 		// decide whether to try next fallback
@@ -1675,6 +1687,15 @@ func (p *ReverseProxy) ServeHTTPForAI(rw bfe_http.ResponseWriter, basicReq *bfe_
 			}
 			res.Body.Close()
 		}
+	}
+
+	// Target affinity settle: keep the binding when the affinity-selected
+	// attempt served the request or when the client aborted (an abort says
+	// nothing about the target); otherwise drop the binding and penalize the
+	// failed target. attempts[0] is always the selected target.
+	if affSess != nil && aiResult != nil {
+		settleTargetAffinity(affSess, aiResult.TargetAffinity, servedIdx == 0,
+			isAIClientAbort(basicReq.ErrCode), primaryStatus, srv.AIKeyAffinityRedis, p.proxyState)
 	}
 
 	// All attempts failed: surface the primary attempt's error instead of

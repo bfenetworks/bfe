@@ -18,12 +18,41 @@ package bfe_basic
 
 const CtxAiRouteResult = "__REQ_AI_ROUTE_RESULT"
 
+// target affinity session key sources (SessionKeyType)
+const (
+	AiTargetAffinityKeyHeader = "header"
+	AiTargetAffinityKeyAPIKey = "api_key"
+	AiTargetAffinityKeyIP     = "ip"
+)
+
+// target affinity session key fallback sources (SessionKeyFallback)
+const (
+	AiTargetAffinityFallbackAPIKey = "api_key"
+	AiTargetAffinityFallbackIP     = "ip"
+	AiTargetAffinityFallbackNone   = "none"
+)
+
+// AiTargetAffinity is the effective global target-affinity configuration
+// attached to AiRouteResult by mod_ai_route when the feature is enabled.
+// A nil *AiTargetAffinity on AiRouteResult means affinity is off.
+type AiTargetAffinity struct {
+	Enabled            bool
+	SessionKeyType     string // header / api_key / ip
+	SessionKeyHeader   string // required when SessionKeyType == header
+	SessionKeyFallback string // api_key / ip / none
+	BindingTTLSeconds  int
+	FailoverReselect   bool
+}
+
 type AiRouteResult struct {
 	RouteType string // apikey / entity / global
 	Owner     string // route table owner
 	RuleName  string // hit rule name
 	Targets   []AiRouteTarget
 	Fallbacks []AiRouteFallback
+	// TargetAffinity carries the global target-affinity configuration when
+	// enabled; nil means disabled (plain weighted random selection).
+	TargetAffinity *AiTargetAffinity
 }
 
 type AiRouteTarget struct {

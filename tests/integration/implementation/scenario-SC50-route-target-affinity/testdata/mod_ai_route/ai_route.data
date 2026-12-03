@@ -1,0 +1,36 @@
+{
+    "Version": "20260720150000",
+    "route_rules": {
+        "apikey_ak_target_affinity": {
+            "type": "apikey",
+            "owner": "ak_target_affinity",
+            "rules": [
+                {
+                    "name": "target-affinity-default",
+                    "Cond": "default_t()",
+                    "targets": [
+                        {
+                            "ClusterName": "cluster_target_a",
+                            "Model": "",
+                            "Weight": 70
+                        },
+                        {
+                            "ClusterName": "cluster_target_b",
+                            "Model": "",
+                            "Weight": 30
+                        }
+                    ],
+                    "fallbacks": []
+                }
+            ]
+        }
+    },
+    "ApikeyRouteTableBindings": {
+        "ak_target_affinity": [
+            "apikey_ak_target_affinity"
+        ],
+        "ak_target_affinity_2": [
+            "apikey_ak_target_affinity"
+        ]
+    }
+}

@@ -33,6 +33,10 @@ type AiRouteTable struct {
 	// bindings key: API-Key string
 	// bindings value: ordered list of route table keys to search
 	bindings map[string][]string
+
+	// targetAffinity is the global multi-target session affinity config;
+	// nil means disabled. Swapped atomically with routeRules on reload.
+	targetAffinity *bfe_basic.AiTargetAffinity
 }
 
 func NewAiRouteTable() *AiRouteTable {
@@ -57,6 +61,7 @@ func (t *AiRouteTable) Update(data *AiRouteData) error {
 	t.lock.Lock()
 	t.routeRules = rules
 	t.bindings = data.ApikeyRouteTableBindings
+	t.targetAffinity = data.TargetAffinity
 	t.lock.Unlock()
 
 	return nil
@@ -81,6 +86,7 @@ func (t *AiRouteTable) Search(apiKey string, req *bfe_basic.Request) *bfe_basic.
 			log.Logger.Debug("mod_ai_route: route table[%s] not found", key)
 		}
 	}
+	targetAffinity := t.targetAffinity
 	t.lock.RUnlock()
 
 	// match outside the lock to reduce critical section
@@ -88,11 +94,12 @@ func (t *AiRouteTable) Search(apiKey string, req *bfe_basic.Request) *bfe_basic.
 		rule := table.Match(req)
 		if rule != nil {
 			return &bfe_basic.AiRouteResult{
-				RouteType: table.Type,
-				Owner:     table.Owner,
-				RuleName:  rule.Name,
-				Targets:   rule.Targets,
-				Fallbacks: rule.Fallbacks,
+				RouteType:      table.Type,
+				Owner:          table.Owner,
+				RuleName:       rule.Name,
+				Targets:        rule.Targets,
+				Fallbacks:      rule.Fallbacks,
+				TargetAffinity: targetAffinity,
 			}
 		}
 	}

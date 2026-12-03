@@ -905,7 +905,7 @@ func ValidateRouteTable(table *RouteTable) error {
 5. 在 AI 网关模式下，由 `ServeHTTPForAI()` 接管；`mod_ai_route` 未命中时直接返回 404
 6. 命中 AI 路由后：
    - 进入 ServeHTTPForAI（独立实现，避免影响原有 ServeHTTP）
-   - 加权随机选中一个 target，构造 OutRequest
+   - 选择首选 target：默认逐请求加权随机；`ai_route.data` 顶层 `TargetAffinity` 开启且规则为多 target、请求携带会话标识时，经 Redis 会话绑定选择（见 [AI 路由多 Target 会话亲和](./ai_route_target_affinity.md)）
    - Model 非空时覆盖请求体中的 model 字段
    - 调用 clusterInvoke() 转发到目标集群
    - 失败时按尝试链顺序降级：未选中的其余 targets（权重降序）→ fallbacks，全链按 (cluster_name, model) 去重
@@ -1022,6 +1022,10 @@ if c.server.Config.Server.EnableAiGateway {
 ### 7.4 多 API-Key 支持
 
 ai-gateway-api 支持为一个 cluster 配置多个 API-Key，BFE 在 `ServeHTTPForAI()` → `aiClusterInvoke()` 路径中消费 `cluster.AIConf.Keys` 与 `cluster.AIConf.KeyPolicy`，实现 Key 级加权随机选择、失败轮换与退避重试。多 API-Key 的详细设计见 [BFE 多 API-Key 支持](./multi_api_key.md)。
+
+### 7.5 多 Target 会话亲和
+
+`ai_route.data` 顶层 `TargetAffinity` 开启后，多 target 规则按 **Redis 会话绑定**选择首选 target（替代逐请求加权随机），提升跨集群 KV cache 命中率。详细设计（方案选型、Redis key 结构、绑定状态机、失败惩罚、fail-open）见 [AI 路由多 Target 会话亲和](./ai_route_target_affinity.md)。
 
 ### 7.4 独立 ServeHTTPForAI
 

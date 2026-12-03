@@ -1,0 +1,23 @@
+{
+    "Version": "20261201090000",
+    "TargetAffinity": {
+        "Enabled": true
+    },
+    "route_rules": {
+        "global_default": {
+            "type": "global",
+            "owner": "global",
+            "rules": [
+                {
+                    "name": "global-default",
+                    "Cond": "default_t()",
+                    "targets": [
+                        {"ClusterName": "cluster_a", "Model": "", "Weight": 100}
+                    ],
+                    "fallbacks": []
+                }
+            ]
+        }
+    },
+    "ApikeyRouteTableBindings": {}
+}

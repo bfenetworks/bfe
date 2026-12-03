@@ -1,0 +1,29 @@
+{
+    "Version": "20261201090000",
+    "TargetAffinity": {
+        "Enabled": true,
+        "SessionKeyType": "header",
+        "SessionKeyHeader": "X-Session-Id",
+        "SessionKeyFallback": "api_key",
+        "BindingTTLSeconds": 600,
+        "FailoverReselect": true
+    },
+    "route_rules": {
+        "global_default": {
+            "type": "global",
+            "owner": "global",
+            "rules": [
+                {
+                    "name": "global-default",
+                    "Cond": "default_t()",
+                    "targets": [
+                        {"ClusterName": "cluster_a", "Model": "", "Weight": 70},
+                        {"ClusterName": "cluster_b", "Model": "", "Weight": 30}
+                    ],
+                    "fallbacks": []
+                }
+            ]
+        }
+    },
+    "ApikeyRouteTableBindings": {}
+}

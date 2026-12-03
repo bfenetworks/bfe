@@ -684,7 +684,30 @@ func (m *mockRedisClient) HGetAll(key string) (map[string]string, error) {
 }
 
 func (m *mockRedisClient) NewScript(src string) redis_client.RedisScript {
-	panic("not implemented")
+	return &mockRedisScript{client: m}
+}
+
+// mockRedisScript implements the SET NX EX script used by target affinity:
+// Run(key, value, ttl) returns 1 when the key was absent and got written,
+// 0 when it already existed.
+type mockRedisScript struct {
+	client *mockRedisClient
+}
+
+func (s *mockRedisScript) Run(key string, args ...interface{}) (interface{}, error) {
+	if s.client.failSet {
+		return nil, errors.New("redis script failed")
+	}
+	if _, ok := s.client.data[key]; ok {
+		return int64(0), nil
+	}
+	value, _ := args[0].(string)
+	ttl, _ := args[1].(int)
+	s.client.data[key] = struct {
+		value  []byte
+		expire int
+	}{value: []byte(value), expire: ttl}
+	return int64(1), nil
 }
 
 func TestDefaultAIKeyPolicyIncludesAffinityDefaults(t *testing.T) {

@@ -47,8 +47,22 @@ type RouteTableFile struct {
 // AiRouteDataFile is the JSON DTO for the whole AI route data file.
 type AiRouteDataFile struct {
 	Version                  string                    `json:"Version"`
+	TargetAffinity           *TargetAffinityFile       `json:"TargetAffinity"`
 	RouteRules               map[string]RouteTableFile `json:"route_rules"`
 	ApikeyRouteTableBindings map[string][]string       `json:"ApikeyRouteTableBindings"`
+}
+
+// TargetAffinityFile is the JSON DTO for the global multi-target session
+// affinity configuration. Pointer fields distinguish "absent" from an
+// explicit zero value so defaults can be applied (FailoverReselect defaults
+// to true).
+type TargetAffinityFile struct {
+	Enabled            bool   `json:"Enabled"`
+	SessionKeyType     string `json:"SessionKeyType"`
+	SessionKeyHeader   string `json:"SessionKeyHeader"`
+	SessionKeyFallback string `json:"SessionKeyFallback"`
+	BindingTTLSeconds  int    `json:"BindingTTLSeconds"`
+	FailoverReselect   *bool  `json:"FailoverReselect"`
 }
 
 // UnmarshalJSON accepts both the canonical BFE field name "route_rules" and
@@ -100,6 +114,7 @@ type RouteTable struct {
 // AiRouteData is the runtime representation of the whole AI route data.
 type AiRouteData struct {
 	Version                  string
+	TargetAffinity           *bfe_basic.AiTargetAffinity
 	RouteRules               map[string]RouteTable
 	ApikeyRouteTableBindings map[string][]string
 }

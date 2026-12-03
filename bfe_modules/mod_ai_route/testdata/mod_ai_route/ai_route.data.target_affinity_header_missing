@@ -1,0 +1,9 @@
+{
+    "Version": "20261201090000",
+    "TargetAffinity": {
+        "Enabled": true,
+        "SessionKeyType": "header"
+    },
+    "route_rules": {},
+    "ApikeyRouteTableBindings": {}
+}
